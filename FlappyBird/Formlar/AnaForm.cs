@@ -19,6 +19,13 @@ public partial class AnaForm : Form
     /// <summary>Tuş basılı tutulduğunda sürekli zıplamayı engellemek için (KeyUp'ta sıfırlanır).</summary>
     private bool _ziplamaTusuBasili;
 
+    /// <summary>
+    /// Son zıplamadan bu yana geçen süre. KeyUp olayı herhangi bir sebeple gelmezse
+    /// (ör. tuş bırakılırken odak değişirse) tuşun kilitli kalmaması için kullanılır.
+    /// </summary>
+    private readonly Stopwatch _ziplamaSayaci = Stopwatch.StartNew();
+    private const int TusKilidiSuresiMs = 300;
+
     private bool _zorlukListesiDolduruluyor;
 
     public AnaForm()
@@ -73,9 +80,10 @@ public partial class AnaForm : Form
             case Keys.Space:
             case Keys.Up:
             case Keys.W:
-                if (!_ziplamaTusuBasili)
+                if (!_ziplamaTusuBasili || _ziplamaSayaci.ElapsedMilliseconds > TusKilidiSuresiMs)
                 {
                     _ziplamaTusuBasili = true;
+                    _ziplamaSayaci.Restart();
                     _motor.Zipla();
                 }
 
