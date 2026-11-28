@@ -48,6 +48,7 @@ partial class AnaForm
         lblAltBaslik = new Label();
         lblBaslik = new Label();
         tmrOyun = new System.Windows.Forms.Timer(components);
+        toolTip = new ToolTip(components);
         pnlBilgi.SuspendLayout();
         grpAyarlar.SuspendLayout();
         grpDurum.SuspendLayout();
@@ -305,4 +306,5 @@ partial class AnaForm
     private Button btnDuraklat;
     private Label lblKontroller;
     private System.Windows.Forms.Timer tmrOyun;
+    private ToolTip toolTip;
 }

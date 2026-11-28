@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FlappyBird.Motor;
+using FlappyBird.Servisler;
 
 namespace FlappyBird.Formlar;
 
@@ -10,6 +11,8 @@ namespace FlappyBird.Formlar;
 public partial class AnaForm : Form
 {
     private readonly OyunMotoru _motor;
+    private readonly RekorDeposu _rekorDeposu;
+    private readonly SesEfektleri _sesler = new();
     private readonly Stopwatch _kronometre = new();
     private TimeSpan _sonKareZamani;
 
@@ -22,9 +25,16 @@ public partial class AnaForm : Form
     {
         InitializeComponent();
 
-        _motor = new OyunMotoru();
+        _rekorDeposu = new RekorDeposu(RekorDeposu.VarsayilanDosyaYolu());
+        _motor = new OyunMotoru(_rekorDeposu);
         _motor.BilgilerDegisti += (_, _) => BilgileriGuncelle();
+        _motor.Ziplandi += (_, _) => _sesler.ZiplamaSesi();
+        _motor.PuanAlindi += (_, _) => _sesler.PuanSesi();
+        _motor.OyunBitti += Motor_OyunBitti;
         oyunPaneli.Motor = _motor;
+
+        // Kaynakları (ses oynatıcıları) form kapanınca serbest bırak
+        FormClosed += (_, _) => _sesler.Dispose();
 
         _zorlukListesiDolduruluyor = true;
         cmbZorluk.Items.AddRange(new object[] { Zorluk.Kolay, Zorluk.Normal, Zorluk.Zor });
@@ -163,7 +173,20 @@ public partial class AnaForm : Form
 
     private void ChkSes_CheckedChanged(object? sender, EventArgs e)
     {
+        _sesler.Acik = chkSes.Checked;
         oyunPaneli.Focus();
+    }
+
+    private void Motor_OyunBitti(object? sender, EventArgs e)
+    {
+        _sesler.CarpmaSesi();
+
+        // Rekor dosyaya yazılamadıysa kullanıcıyı bilgilendir (oyun durmaz)
+        if (_rekorDeposu.SonHata is string hata)
+        {
+            lblRekor.Text = "Rekor kaydedilemedi!";
+            toolTip.SetToolTip(lblRekor, hata);
+        }
     }
 
     /// <summary>Pencere arka plana geçerse oyunu otomatik duraklat.</summary>

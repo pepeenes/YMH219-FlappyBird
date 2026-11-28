@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using FlappyBird.Nesneler;
+using FlappyBird.Servisler;
 
 namespace FlappyBird.Motor;
 
@@ -24,6 +25,7 @@ public class OyunMotoru
     private const int SeviyeBasinaPuan = 5;
 
     private readonly Random _rastgele;
+    private readonly IRekorDeposu? _rekorDeposu;
     private readonly List<BoruCifti> _borular = new();
     private readonly List<OyunNesnesi> _nesneler = new();
 
@@ -56,8 +58,11 @@ public class OyunMotoru
     public event EventHandler? SeviyeAtlandi;
     public event EventHandler? OyunBitti;
 
-    public OyunMotoru(Random? rastgele = null)
+    /// <param name="rekorDeposu">En yüksek skorların saklanacağı yer (null ise sadece bellekte tutulur).</param>
+    /// <param name="rastgele">Testlerde aynı boru dizilimini elde etmek için verilebilir.</param>
+    public OyunMotoru(IRekorDeposu? rekorDeposu = null, Random? rastgele = null)
     {
+        _rekorDeposu = rekorDeposu;
         _rastgele = rastgele ?? new Random();
 
         Arkaplan = new Arkaplan(Genislik, ZeminY, ZeminY);
@@ -84,6 +89,11 @@ public class OyunMotoru
         Skor = 0;
         YeniRekor = false;
         Hiz = Ayarlar.BaslangicHizi;
+        if (_rekorDeposu is not null)
+        {
+            EnYuksekSkor = _rekorDeposu.Oku(Zorluk);
+        }
+
         Kus.Sifirla();
 
         float x = Genislik + IlkBoruUzakligi;
@@ -250,6 +260,7 @@ public class OyunMotoru
         {
             EnYuksekSkor = Skor;
             YeniRekor = true;
+            _rekorDeposu?.Yaz(Zorluk, Skor);
         }
 
         OyunBitti?.Invoke(this, EventArgs.Empty);
